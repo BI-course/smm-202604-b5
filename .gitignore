@@ -213,3 +213,7 @@ __marimo__/
 /roughwork
 /.devcontainer
 /lab_submission_ANSWERS
+
+# Postman workspace files (Postman Git integration)
+.postman/
+postman/
