@@ -1,11 +1,12 @@
 # requirements/base.txt
+# Runtime dependencies of api.py. Versions are pinned in constraints.txt.
+# mlxtend is NOT needed here: the association rules were mined in the notebook
+# and saved as plain pandas/Python objects, so the API only loads them.
 requests
 numpy
 pandas
 joblib
 scikit-learn
 imbalanced-learn
-imblearn
-mlxtend
 flask
 flask-cors

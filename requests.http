@@ -1,0 +1,124 @@
+### =====================================================================
+### requests.http -- PyCharm HTTP Client requests for Group B5's api.py
+### Click the green ▶ next to any request to send it.
+### Switch @host to test other deployments:
+###   Local Flask      : http://127.0.0.1:5000
+###   Docker + Nginx   : https://localhost      (self-signed certificate)
+###   Render           : https://<your-service>.onrender.com
+### =====================================================================
+@host = http://127.0.0.1:5000
+
+### Model catalogue (all four models and their inputs)
+GET {{host}}/api/v1/models
+
+### Health check
+GET {{host}}/api/v1/health
+
+### 1. REGRESSION -- Student A (notebook prediction: 102.2)
+POST {{host}}/api/v1/models/student-exam-score-regressor/predictions
+Content-Type: application/json
+
+{
+  "study_hours_per_week": 14,
+  "tutoring_hours_per_week": 3,
+  "attendance_rate_pct": 96,
+  "previous_gpa": 3.7,
+  "distance_from_home_km": 4,
+  "stress_level_score": 3.5,
+  "sleep_hours_per_night": 7.5,
+  "extracurricular_activities_count": 2,
+  "part_time_job_hours_per_week": null,
+  "study_group_participation": "Yes"
+}
+
+### 1. REGRESSION -- Student B (notebook prediction: 67.3)
+POST {{host}}/api/v1/models/student-exam-score-regressor/predictions
+Content-Type: application/json
+
+{
+  "study_hours_per_week": 4,
+  "tutoring_hours_per_week": 0,
+  "attendance_rate_pct": 65,
+  "previous_gpa": 2.2,
+  "distance_from_home_km": 12,
+  "stress_level_score": 8.5,
+  "sleep_hours_per_night": 5.5,
+  "extracurricular_activities_count": 0,
+  "part_time_job_hours_per_week": 25,
+  "study_group_participation": "No"
+}
+
+### 2. CLASSIFICATION -- Legitimate claim
+POST {{host}}/api/v1/models/insurance-fraud-classifier/predictions
+Content-Type: application/json
+
+{
+  "days_to_report_claim": 2.2,
+  "claim_amount_to_policy_limit_ratio": 0.26
+}
+
+### 2. CLASSIFICATION -- Fraudulent claim
+POST {{host}}/api/v1/models/insurance-fraud-classifier/predictions
+Content-Type: application/json
+
+{
+  "days_to_report_claim": 41,
+  "claim_amount_to_policy_limit_ratio": 0.4
+}
+
+### 3. CLUSTERING -- High-Net-Worth account (expected cluster 3)
+POST {{host}}/api/v1/models/bank-customer-segmenter/predictions
+Content-Type: application/json
+
+{
+  "account_balance_kes": 4100000,
+  "transactions_per_month": 8.5,
+  "avg_transaction_amount_kes": 95000,
+  "years_as_customer": 9,
+  "digital_banking_usage_score": 50
+}
+
+### 3. CLUSTERING -- Frequent, low-balance newcomer (expected cluster 0)
+POST {{host}}/api/v1/models/bank-customer-segmenter/predictions
+Content-Type: application/json
+
+{
+  "account_balance_kes": 40000,
+  "transactions_per_month": 30,
+  "avg_transaction_amount_kes": 2600,
+  "years_as_customer": 1.5,
+  "digital_banking_usage_score": 65
+}
+
+### 4. RECOMMENDER -- by product name (expected: Cold & Flu Syrup)
+POST {{host}}/api/v1/models/pharmacy-recommender/predictions
+Content-Type: application/json
+
+{
+  "cart": ["Vitamin C Tablets", "Tissues"]
+}
+
+### 4. RECOMMENDER -- by item ID, several rules at once
+POST {{host}}/api/v1/models/pharmacy-recommender/predictions
+Content-Type: application/json
+
+{
+  "cart": ["D17", "D11", "D15"],
+  "top_n": 5
+}
+
+### ERROR HANDLING -- missing fields (expect HTTP 400)
+POST {{host}}/api/v1/models/student-exam-score-regressor/predictions
+Content-Type: application/json
+
+{
+  "study_hours_per_week": 14
+}
+
+### ERROR HANDLING -- unknown product (expect HTTP 400)
+POST {{host}}/api/v1/models/pharmacy-recommender/predictions
+Content-Type: application/json
+
+{
+  "cart": ["Panadol"]
+}

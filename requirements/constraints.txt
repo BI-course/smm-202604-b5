@@ -1,5 +1,11 @@
 # requirements/constraints.txt
+# Pinned to the EXACT versions our group's models were trained and saved with
+# in Google Colab (see model/fraud_detection_pipeline_metadata.json).
+# A .joblib file saved with one scikit-learn / pandas version may fail to load,
+# or load with InconsistentVersionWarning, under another -- so Docker, Render,
+# Hugging Face and Streamlit must all install these same versions.
+scikit-learn==1.6.1
 imbalanced-learn==0.14.2
+pandas==2.2.3
+numpy==2.4.6
 joblib==1.6.0
-mlxtend==0.25.0
-scikit-learn==1.9.0
