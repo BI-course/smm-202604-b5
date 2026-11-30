@@ -76,7 +76,8 @@ Fill in only the rows that apply to your chosen difficulty level (see Part C bel
 |:--------------------------------------------------|:--------|
 | Render (the full `api.py`, all endpoints)         | https://smm-202604-b5-api.onrender.com        |
 | Hugging Face Space (Gradio, one tab per model)    |         |
-| Streamlit Community Cloud app (one tab per model) |         |
+| Streamlit Community Cloud app (one tab per model) | 
+https://bi-course-smm-2026-streamlit-sharing-using-streamlitapp-lsgbna.streamlit.app/|
 
 ---
 
