@@ -16,8 +16,8 @@
 
 | **Details**                                                                                                                           | **Comment** |
 |:--------------------------------------------------------------------------------------------------------------------------------------|:------------|
-| **Student ID* 166568*                                                                                                                        |             |
-| **Name*Filana Choi*                                                                                                                              |             |
+| **Student ID* 166568                                                                                                                       |             |
+| **Name* Filana Choi                                                                                                                             |             |
 | **What part of the lab did you personally<br/>contribute to (provide a link to the<br/>branch(es)), and what did you learn from it?*I ensured that api.py sereves all of our 4 models, docker gunicorn and nginx are wokring seamlessly and render is live* |             |
 
 **Member 3:**
