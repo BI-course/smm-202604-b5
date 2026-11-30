@@ -1,194 +1,222 @@
-import streamlit as st
-import joblib
-import numpy as np
-import pandas as pd
+"""
+Streamlit app -- Group B5 model validation demos.
+
+One app, four tabs, one per model. Every tab uses the SAME saved artifacts
+that api.py serves (./model/*.joblib). Nothing is retrained here.
+
+Run locally from the REPOSITORY ROOT:
+    streamlit run streamlit-sharing-using-streamlit/app.py
+
+Streamlit Community Cloud also runs apps from the repository root, so the
+./model folder is found the same way there.
+"""
+
+import math
 import os
 
+import joblib
+import pandas as pd
+import streamlit as st
+
+st.set_page_config(page_title="Group B5 Model Validation Demos", page_icon="📊", layout="centered")
+
 # -----------------------------------------------------------------------
-# Load all four persisted artifacts ONCE, at module import time. Streamlit
-# re-runs this whole script top-to-bottom on every widget interaction, so
-# @st.cache_resource keeps joblib.load() from re-reading the files from
-# disk on every single click -- without it, every tab switch and every
-# form submission would reload all four artifacts again.
+# Locate ./model whether the app is started from the repo root (Streamlit
+# Cloud, `streamlit run streamlit-sharing-using-streamlit/app.py`) or from
+# inside this folder.
 # -----------------------------------------------------------------------
+_HERE = os.path.dirname(os.path.abspath(__file__))
+MODEL_DIR = next(
+    (d for d in ("model", os.path.join(_HERE, "..", "model"), os.path.join(_HERE, "model"))
+     if os.path.isdir(d)),
+    "model",
+)
+
+
+# Streamlit re-runs this whole script on every click. @st.cache_resource makes
+# joblib.load() run ONCE per server process instead of on every interaction.
 @st.cache_resource
 def load_artifacts():
-    # regression_pipeline = joblib.load("lasso_regressor_for_sme_revenue.joblib")
-    # classification_pipeline = joblib.load("svc_classifier_for_sme_credit_risk.joblib")
-    # clustering_artifact = joblib.load("kmeans_mall_customer_segmentation.joblib")
-    # arm_artifact = joblib.load("apriori_recommendation_rules.joblib")
-    MODEL_DIR = "./model"
+    regression = joblib.load(os.path.join(MODEL_DIR, "group_b_ridge_final_exam_score_pipeline.joblib"))
+    classification = joblib.load(os.path.join(MODEL_DIR, "fraud_detection_pipeline.joblib"))
+    clustering = joblib.load(os.path.join(MODEL_DIR, "bank_wealth_kmeans_bundle.joblib"))
+    arm = joblib.load(os.path.join(MODEL_DIR, "20261130_143207_pharmacy_arm_bundle.joblib"))
+    return regression, classification, clustering, arm
 
-    regression_pipeline = joblib.load(
-        os.path.join(MODEL_DIR, "lasso_regressor_for_sme_revenue.joblib")
-    )
 
-    classification_pipeline = joblib.load(
-        os.path.join(MODEL_DIR, "svc_classifier_for_sme_credit_risk.joblib")
-    )
+regression_pipeline, classification_pipeline, clustering_bundle, arm_bundle = load_artifacts()
 
-    clustering_artifact = joblib.load(
-        os.path.join(MODEL_DIR, "kmeans_mall_customer_segmentation.joblib")
-    )
+clustering_scaler = clustering_bundle["scaler"]
+clustering_kmeans = clustering_bundle["model"]
+clustering_features = list(clustering_bundle["feature_order"])
 
-    arm_artifact = joblib.load(
-        os.path.join(MODEL_DIR, "apriori_recommendation_rules.joblib")
-    )
-    return regression_pipeline, classification_pipeline, clustering_artifact, arm_artifact
+recommendation_lookup = arm_bundle["recommendation_lookup"]   # frozenset(ids) -> [(id, name, conf, lift)]
+item_lookup = arm_bundle["item_lookup"]                       # id -> product name
+name_to_id = {name: item_id for item_id, name in item_lookup.items()}
 
-regression_pipeline, classification_pipeline, clustering_artifact, arm_artifact = load_artifacts()
-clustering_scaler = clustering_artifact["scaler"]
-clustering_kmeans = clustering_artifact["kmeans"]
-recommendation_lookup = arm_artifact["recommendation_lookup"]
-sku_lookup = arm_artifact["sku_lookup"]
+CLUSTER_PROFILES = {
+    0: ("High-Frequency, Low-Balance Newcomers",
+        "Newer, digitally engaged customers who transact very often but in small amounts."),
+    1: ("Established, Digitally-Engaged Mid-to-High Balance",
+        "Loyal, long-tenured, most digitally active customers: the bank's core relationship holders."),
+    2: ("Low Digital Adoption, Moderate Balance",
+        "Mid-range balance and tenure, but still banking through traditional channels."),
+    3: ("High-Net-Worth / Wealth Management",
+        "Small, long-tenured, very high-balance group making few but very large transactions."),
+}
 
-st.set_page_config(page_title="BBT 4206 Model Validation Demos", page_icon="\U0001F4CA", layout="centered")
-st.title("BBT 4206 -- Model Validation Demos")
+# -----------------------------------------------------------------------
+# Page
+# -----------------------------------------------------------------------
+st.title("Group B5 – Model Validation Demos")
+st.caption("Four models trained in earlier labs, loaded from their saved .joblib files. "
+           "Switch tabs to try each one.")
 
-tab_regression, tab_classification, tab_clustering, tab_arm = st.tabs([
-    "SME Revenue Regressor", "SME Credit Risk Classifier",
-    "Mall Customer Segmenter", "E-commerce Recommender",
+tab_reg, tab_clf, tab_clu, tab_arm = st.tabs([
+    "🎓 Exam Score Regressor",
+    "🛡️ Claim Fraud Classifier",
+    "🏦 Bank Customer Segmenter",
+    "💊 Pharmacy Recommender",
 ])
 
 # -----------------------------------------------------------------------
-# 1. Regression
+# 1. Regression -- student final exam score (Ridge pipeline)
 # -----------------------------------------------------------------------
-with tab_regression:
+with tab_reg:
+    st.subheader("Predict a student's final exam score")
+    st.write("Ridge regression inside a preprocessing pipeline (imputation, scaling, encoding).")
     with st.form("regression_form"):
-        sector = st.text_input("Sector", "Technology")
-        county = st.text_input("County", "Nairobi")
-        quarter = st.text_input("Quarter", "Q3")
-        business_age_years = st.number_input("Business Age (years)", value=4.5)
-        num_employees = st.number_input("Number of Employees", value=12)
-        # These four categories are the exact set the pipeline's
-        # OrdinalEncoder was fitted on.
-        owner_education_level = st.selectbox(
-            "Owner Education Level",
-            ["Primary", "Secondary", "Certificate", "Bachelors", "Masters" "Doctorate"], index=1)
-        monthly_marketing_spend_kes = st.number_input("Monthly Marketing Spend (KES)", value=45000)
-        avg_daily_foot_traffic = st.number_input(
-            "Avg Daily Foot Traffic (leave 0 if not applicable)", value=0)
-        online_presence_score = st.number_input("Online Presence Score", value=78.0)
-        loan_amount_kes = st.number_input("Loan Amount (KES)", value=250000)
-        interest_rate_pct = st.number_input("Interest Rate (%)", value=14.5)
-        inflation_rate_pct = st.number_input("Inflation Rate (%)", value=6.5)
-        competitor_density = st.number_input("Competitor Density", value=5)
-        customer_satisfaction_score = st.number_input("Customer Satisfaction Score", value=4.2)
-        submitted = st.form_submit_button("Predict Revenue")
+        c1, c2 = st.columns(2)
+        study_hours = c1.number_input("Study hours per week", min_value=0.0, value=14.0, step=0.5, key="r_study")
+        tutoring_hours = c2.number_input("Tutoring hours per week", min_value=0.0, value=3.0, step=0.5, key="r_tutor")
+        attendance = c1.number_input("Attendance rate (%)", min_value=0.0, max_value=100.0, value=96.0, key="r_att")
+        distance = c2.number_input("Distance from home (km)", min_value=0.0, value=4.0, key="r_dist")
+        stress = c1.number_input("Stress level score (1-10)", min_value=0.0, max_value=10.0, value=3.5, step=0.5, key="r_stress")
+        sleep = c2.number_input("Sleep hours per night", min_value=0.0, max_value=24.0, value=7.5, step=0.5, key="r_sleep")
+        extracurricular = c1.number_input("Extracurricular activities (count)", min_value=0.0, value=2.0, step=1.0, key="r_extra")
+        study_group = c2.selectbox("Study group participation", ["Yes", "No"], key="r_group")
 
-    if submitted:
-        payload = {
-            "sector": sector, "county": county, "quarter": quarter,
-            "business_age_years": business_age_years, "num_employees": num_employees,
-            "owner_education_level": owner_education_level,
-            "monthly_marketing_spend_kes": monthly_marketing_spend_kes,
-            "avg_daily_foot_traffic": avg_daily_foot_traffic or None,
-            "online_presence_score": online_presence_score,
-            "loan_amount_kes": loan_amount_kes, "interest_rate_pct": interest_rate_pct,
-            "inflation_rate_pct": inflation_rate_pct,
-            "competitor_density": competitor_density,
-            "customer_satisfaction_score": customer_satisfaction_score,
+        st.markdown("**Optional fields** (the pipeline imputes them if unknown)")
+        c3, c4 = st.columns(2)
+        gpa_known = c3.checkbox("Previous GPA is known", value=True, key="r_gpa_known")
+        previous_gpa = c3.number_input("Previous GPA", min_value=0.0, max_value=4.0, value=3.7, step=0.1, key="r_gpa")
+        has_job = c4.checkbox("Has a part-time job", value=False, key="r_job")
+        job_hours = c4.number_input("Part-time job hours per week", min_value=0.0, value=0.0, key="r_job_hours")
+        reg_submitted = st.form_submit_button("Predict exam score")
+
+    if reg_submitted:
+        inputs = {
+            "study_hours_per_week": float(study_hours),
+            "tutoring_hours_per_week": float(tutoring_hours),
+            "attendance_rate_pct": float(attendance),
+            "distance_from_home_km": float(distance),
+            "stress_level_score": float(stress),
+            "sleep_hours_per_night": float(sleep),
+            "extracurricular_activities_count": float(extracurricular),
+            "study_group_participation": study_group,
+            # Unknown values must be NaN (not None) so the pipeline's imputers fill them.
+            "previous_gpa": float(previous_gpa) if gpa_known else math.nan,
+            "part_time_job_hours_per_week": float(job_hours) if has_job else math.nan,
         }
-        input_row = pd.DataFrame([payload])
-        predicted_log_revenue = regression_pipeline.predict(input_row)[0]
-        predicted_revenue_kes = float(np.expm1(predicted_log_revenue))
-        st.success(f"Predicted monthly revenue: KES {predicted_revenue_kes:,.2f}")
+        # The pipeline was fitted on the full student table, so every original
+        # column must exist; the columns it does not use can stay empty.
+        row = {column: None for column in regression_pipeline.feature_names_in_}
+        row.update(inputs)
+        score = float(regression_pipeline.predict(pd.DataFrame([row]))[0])
+        st.metric("Predicted final exam score", f"{score:.1f}")
+        if score > 100:
+            st.caption("Note: a linear model can extrapolate above 100 for very strong profiles.")
 
 # -----------------------------------------------------------------------
-# 2. Classification
+# 2. Classification -- insurance claim fraud (Decision Tree + SMOTE pipeline)
 # -----------------------------------------------------------------------
-with tab_classification:
+with tab_clf:
+    st.subheader("Is this insurance claim fraudulent?")
+    st.write("Tuned Decision Tree; SMOTE was applied only during training.")
     with st.form("classification_form"):
-        sector2 = st.text_input("Sector", "Retail")
-        county2 = st.text_input("County", "Nairobi")
-        quarter2 = st.text_input("Quarter", "Q2")
-        loan_purpose = st.text_input("Loan Purpose", "Working Capital")
-        owner_education_level2 = st.selectbox(
-            "Owner Education Level",
-            ["Primary", "Secondary", "Tertiary", "Postgraduate"], index=1, key="oel2")
-        business_age_years2 = st.number_input("Business Age (years)", value=2.1, key="bay2")
-        num_employees2 = st.number_input("Number of Employees", value=4, key="ne2")
-        monthly_revenue_kes = st.number_input("Monthly Revenue (KES)", value=850000)
-        loan_amount_kes2 = st.number_input("Loan Amount (KES)", value=150000, key="lak2")
-        loan_term_months = st.number_input("Loan Term (months)", value=12)
-        interest_rate_pct2 = st.number_input("Interest Rate (%)", value=16.5, key="irp2")
-        collateral_value_kes = st.number_input("Collateral Value (leave 0 if unsecured)", value=0)
-        debt_to_income_ratio = st.number_input("Debt-to-Income Ratio", value=0.62)
-        credit_score = st.number_input("Credit Score", value=590)
-        num_previous_loans = st.number_input("Number of Previous Loans", value=1)
-        missed_payments_count = st.number_input("Missed Payments Count", value=3)
-        online_presence_score2 = st.number_input("Online Presence Score", value=40.0, key="ops2")
-        customer_satisfaction_score2 = st.number_input(
-            "Customer Satisfaction Score", value=3.4, key="css2")
-        competitor_density2 = st.number_input("Competitor Density", value=6, key="cd2")
-        submitted2 = st.form_submit_button("Predict Credit Risk")
+        days_to_report = st.number_input("Days taken to report the claim", min_value=0.0, value=41.0, step=1.0, key="c_days")
+        amount_ratio = st.number_input("Claim amount ÷ policy limit", min_value=0.0, value=0.40, step=0.01,
+                                       format="%.2f", key="c_ratio")
+        clf_submitted = st.form_submit_button("Classify claim")
 
-    if submitted2:
-        payload = {
-            "sector": sector2, "county": county2, "quarter": quarter2,
-            "loan_purpose": loan_purpose, "owner_education_level": owner_education_level2,
-            "business_age_years": business_age_years2, "num_employees": num_employees2,
-            "monthly_revenue_kes": monthly_revenue_kes, "loan_amount_kes": loan_amount_kes2,
-            "loan_term_months": loan_term_months, "interest_rate_pct": interest_rate_pct2,
-            "collateral_value_kes": collateral_value_kes or None,
-            "debt_to_income_ratio": debt_to_income_ratio, "credit_score": credit_score,
-            "num_previous_loans": num_previous_loans,
-            "missed_payments_count": missed_payments_count,
-            "online_presence_score": online_presence_score2,
-            "customer_satisfaction_score": customer_satisfaction_score2,
-            "competitor_density": competitor_density2,
-        }
-        input_row = pd.DataFrame([payload])
-        predicted_class = classification_pipeline.predict(input_row)[0]
-        predicted_probabilities = classification_pipeline.predict_proba(input_row)[0]
-        class_labels = classification_pipeline.named_steps["model"].classes_
-        st.success(f"Predicted credit risk category: {predicted_class}")
-        st.write({str(label): round(float(prob), 4)
-                  for label, prob in zip(class_labels, predicted_probabilities)})
-
-# -----------------------------------------------------------------------
-# 3. Clustering
-# -----------------------------------------------------------------------
-with tab_clustering:
-    with st.form("clustering_form"):
-        age = st.number_input("Age", min_value=1, max_value=100, value=27)
-        annual_income_k = st.number_input("Annual Income (k$)", min_value=0.0, value=45.0)
-        spending_score = st.number_input("Spending Score (1-100)", min_value=1, max_value=100, value=72)
-        submitted3 = st.form_submit_button("Predict Segment")
-
-    if submitted3:
-        input_row = pd.DataFrame([{
-            "Age": age,
-            "Annual Income (k$)": annual_income_k,
-            "Spending Score (1-100)": spending_score,
+    if clf_submitted:
+        X = pd.DataFrame([{
+            "days_to_report_claim": float(days_to_report),
+            "claim_amount_to_policy_limit_ratio": float(amount_ratio),
         }])
-        scaled_input = clustering_scaler.transform(input_row)
-        cluster = int(clustering_kmeans.predict(scaled_input)[0])
-        st.success(f"Assigned segment: Cluster {cluster}")
+        prediction = int(classification_pipeline.predict(X)[0])
+        fraud_probability = float(classification_pipeline.predict_proba(X)[0][1])
+        if prediction == 1:
+            st.error(f"🚩 **Fraudulent** (probability of fraud: {fraud_probability:.0%})")
+        else:
+            st.success(f"✅ **Legitimate** (probability of fraud: {fraud_probability:.0%})")
 
 # -----------------------------------------------------------------------
-# 4. Association Rule Mining
+# 3. Clustering -- bank wealth-management segment (scaler + K-Means)
+# -----------------------------------------------------------------------
+with tab_clu:
+    st.subheader("Which customer segment does this account belong to?")
+    st.write("K-Means (k=4) on standardized account features.")
+    with st.form("clustering_form"):
+        c1, c2 = st.columns(2)
+        balance = c1.number_input("Account balance (KES)", min_value=0.0, value=4100000.0, step=10000.0, key="k_bal")
+        txn_per_month = c2.number_input("Transactions per month", min_value=0.0, value=8.5, step=0.5, key="k_txn")
+        avg_txn = c1.number_input("Average transaction amount (KES)", min_value=0.0, value=95000.0, step=500.0, key="k_avg")
+        years = c2.number_input("Years as customer", min_value=0.0, value=9.0, step=0.5, key="k_years")
+        digital = c1.number_input("Digital banking usage score (0-100)", min_value=0.0, max_value=100.0, value=50.0, key="k_digital")
+        clu_submitted = st.form_submit_button("Assign segment")
+
+    if clu_submitted:
+        values = {
+            "account_balance_kes": float(balance),
+            "transactions_per_month": float(txn_per_month),
+            "avg_transaction_amount_kes": float(avg_txn),
+            "years_as_customer": float(years),
+            "digital_banking_usage_score": float(digital),
+        }
+        X = pd.DataFrame([values])[clustering_features]           # training column order
+        X_scaled = pd.DataFrame(clustering_scaler.transform(X), columns=clustering_features)
+        cluster = int(clustering_kmeans.predict(X_scaled)[0])
+        name, description = CLUSTER_PROFILES[cluster]
+        st.success(f"**Cluster {cluster}: {name}**")
+        st.write(description)
+
+# -----------------------------------------------------------------------
+# 4. Association rules -- pharmacy product recommendations
 # -----------------------------------------------------------------------
 with tab_arm:
+    st.subheader("Recommend products for a pharmacy basket")
+    st.write("Apriori association rules, precomputed into a lookup. No rules are re-mined here.")
     with st.form("arm_form"):
-        cart_text = st.text_input("Cart (comma-separated SKUs)", "H06, H07")
-        top_n = st.number_input("Top N Recommendations", min_value=1, value=3)
-        submitted4 = st.form_submit_button("Get Recommendations")
+        cart_names = st.multiselect("Products in the basket", sorted(item_lookup.values()),
+                                    default=["Vitamin C Tablets", "Tissues"], key="a_cart")
+        top_n = st.slider("Number of recommendations", 1, 5, 3, key="a_topn")
+        arm_submitted = st.form_submit_button("Recommend")
 
-    if submitted4:
-        cart = {sku.strip() for sku in cart_text.split(",") if sku.strip()}
-        candidates = {}
-        for antecedent, consequent_list in recommendation_lookup.items():
-            if antecedent.issubset(cart):
-                for sku, confidence, lift in consequent_list:
-                    if sku not in cart:
-                        if sku not in candidates or confidence > candidates[sku][0]:
-                            candidates[sku] = (confidence, lift)
-
-        ranked = sorted(candidates.items(), key=lambda item: item[1][0], reverse=True)[:int(top_n)]
-        if not ranked:
-            st.warning("No recommendations for this cart -- try a SKU combination seen in the training orders.")
+    if arm_submitted:
+        if not cart_names:
+            st.warning("Please add at least one product to the basket.")
         else:
-            for sku, (confidence, lift) in ranked:
-                st.write(f"**{sku_lookup.loc[sku, 'product_name']}** ({sku}) "
-                         f"-- confidence {confidence:.1%}, lift {lift:.2f}")
+            cart = {name_to_id[n] for n in cart_names}
+            candidates = {}
+            for antecedent, consequents in recommendation_lookup.items():
+                if antecedent.issubset(cart):
+                    for item_id, product_name, confidence, lift in consequents:
+                        if item_id in cart:
+                            continue
+                        if item_id not in candidates or confidence > candidates[item_id]["Confidence"]:
+                            candidates[item_id] = {
+                                "Recommended product": product_name,
+                                "Item ID": item_id,
+                                "Confidence": round(float(confidence), 3),
+                                "Lift": round(float(lift), 2),
+                                "Because the basket has": ", ".join(sorted(item_lookup[i] for i in antecedent)),
+                            }
+            ranked = sorted(candidates.values(), key=lambda r: r["Confidence"], reverse=True)[:top_n]
+            if ranked:
+                st.dataframe(pd.DataFrame(ranked), hide_index=True, width="stretch")
+            else:
+                st.info("No association rule matches this basket, so there is no recommendation.")
+
+st.divider()
+st.caption("Group B5 · Serving ML Models lab · models loaded from the same saved files as api.py")
