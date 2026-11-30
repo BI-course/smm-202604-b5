@@ -18,7 +18,10 @@
 |:--------------------------------------------------------------------------------------------------------------------------------------|:------------|
 | Student ID : 166568                                                                                                                       |             |
 | Name : Filana Choi                                                                                                                             |             |
-| **What part of the lab did you personally<br/>contribute to (provide a link to the<br/>branch(es)), and what did you learn from it?*I ensured that api.py sereves all of our 4 models, docker gunicorn and nginx are wokring seamlessly and render is live* |             |
+| What part of the lab did you personally<br/>contribute to (provide a link to the<br/>branch(es)), and what did you learn from it? 
+: I rewrote api.py to serve all four of our group's saved models: the Ridge exam-score regressor, the Decision Tree fraud classifier, the K-Means bank customer segmenter and the Apriori pharmacy recommender. All four load from their .joblib files and nothing is retrained. I added input validation with clear JSON error messages (400/404/405), a self-documenting /api/v1/models endpoint and a health check. I re-saved the fraud classifier after finding it had been saved without being fitted end to end, and pinned the library versions (scikit-learn 1.6.1, pandas 2.2.3, numpy 2.4.6) to match the trained models. I ran the API in Docker with Gunicorn behind an Nginx HTTPS reverse proxy, and deployed the same api.py to Render (https://smm-202604-b5-api.onrender.com), reducing it to 2 preloaded workers to fit the free plan's memory. I also made a Postman collection for testing every endpoint.
+A saved model is only as reliable as the environment it's loaded into. A different scikit-learn version, or a pipeline that was never fitted end to end, quietly breaks predictions, so library versions have to match across local, Docker and the cloud. I also learned how Gunicorn and Nginx divide the work (application server vs. reverse proxy), and that the API's design and error handling are what make a model usable by other people.|
+|
 
 **Member 3:**
 
