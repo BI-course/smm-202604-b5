@@ -1,0 +1,391 @@
+{
+  "info": {
+    "name": "Group B5 - Serving ML Models API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Change the baseUrl collection variable: http://127.0.0.1:5000 (local Flask), https://localhost (Docker + Nginx), https://<service>.onrender.com (Render)."
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:5000"
+    }
+  ],
+  "item": [
+    {
+      "name": "Model catalogue (all four models and their inputs)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/models",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "models"
+          ]
+        }
+      }
+    },
+    {
+      "name": "Health check",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/health",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "health"
+          ]
+        }
+      }
+    },
+    {
+      "name": "1. REGRESSION -- Student A (notebook prediction: 102.2)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/models/student-exam-score-regressor/predictions",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "models",
+            "student-exam-score-regressor",
+            "predictions"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"study_hours_per_week\": 14,\n  \"tutoring_hours_per_week\": 3,\n  \"attendance_rate_pct\": 96,\n  \"previous_gpa\": 3.7,\n  \"distance_from_home_km\": 4,\n  \"stress_level_score\": 3.5,\n  \"sleep_hours_per_night\": 7.5,\n  \"extracurricular_activities_count\": 2,\n  \"part_time_job_hours_per_week\": null,\n  \"study_group_participation\": \"Yes\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "1. REGRESSION -- Student B (notebook prediction: 67.3)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/models/student-exam-score-regressor/predictions",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "models",
+            "student-exam-score-regressor",
+            "predictions"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"study_hours_per_week\": 4,\n  \"tutoring_hours_per_week\": 0,\n  \"attendance_rate_pct\": 65,\n  \"previous_gpa\": 2.2,\n  \"distance_from_home_km\": 12,\n  \"stress_level_score\": 8.5,\n  \"sleep_hours_per_night\": 5.5,\n  \"extracurricular_activities_count\": 0,\n  \"part_time_job_hours_per_week\": 25,\n  \"study_group_participation\": \"No\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "2. CLASSIFICATION -- Legitimate claim",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/models/insurance-fraud-classifier/predictions",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "models",
+            "insurance-fraud-classifier",
+            "predictions"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"days_to_report_claim\": 2.2,\n  \"claim_amount_to_policy_limit_ratio\": 0.26\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "2. CLASSIFICATION -- Fraudulent claim",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/models/insurance-fraud-classifier/predictions",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "models",
+            "insurance-fraud-classifier",
+            "predictions"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"days_to_report_claim\": 41,\n  \"claim_amount_to_policy_limit_ratio\": 0.4\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "3. CLUSTERING -- High-Net-Worth account (expected cluster 3)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/models/bank-customer-segmenter/predictions",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "models",
+            "bank-customer-segmenter",
+            "predictions"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"account_balance_kes\": 4100000,\n  \"transactions_per_month\": 8.5,\n  \"avg_transaction_amount_kes\": 95000,\n  \"years_as_customer\": 9,\n  \"digital_banking_usage_score\": 50\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "3. CLUSTERING -- Frequent, low-balance newcomer (expected cluster 0)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/models/bank-customer-segmenter/predictions",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "models",
+            "bank-customer-segmenter",
+            "predictions"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"account_balance_kes\": 40000,\n  \"transactions_per_month\": 30,\n  \"avg_transaction_amount_kes\": 2600,\n  \"years_as_customer\": 1.5,\n  \"digital_banking_usage_score\": 65\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "4. RECOMMENDER -- by product name (expected: Cold & Flu Syrup)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/models/pharmacy-recommender/predictions",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "models",
+            "pharmacy-recommender",
+            "predictions"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"cart\": [\"Vitamin C Tablets\", \"Tissues\"]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "4. RECOMMENDER -- by item ID, several rules at once",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/models/pharmacy-recommender/predictions",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "models",
+            "pharmacy-recommender",
+            "predictions"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"cart\": [\"D17\", \"D11\", \"D15\"],\n  \"top_n\": 5\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "ERROR HANDLING -- missing fields (expect HTTP 400)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/models/student-exam-score-regressor/predictions",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "models",
+            "student-exam-score-regressor",
+            "predictions"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"study_hours_per_week\": 14\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "ERROR HANDLING -- unknown product (expect HTTP 400)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/models/pharmacy-recommender/predictions",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "models",
+            "pharmacy-recommender",
+            "predictions"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"cart\": [\"Panadol\"]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    }
+  ]
+}

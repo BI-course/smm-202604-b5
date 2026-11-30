@@ -1,4 +1,6 @@
 # requirements/prod.txt
--r https://raw.githubusercontent.com/course-files/ServingMLModels/refs/heads/main/requirements/base.txt
+# Uses the LOCAL base.txt (not the lecturer's copy on GitHub), so the versions
+# pinned in constraints.txt are the ones that get installed.
+-r base.txt
 
 gunicorn
