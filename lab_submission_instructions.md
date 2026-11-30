@@ -16,7 +16,7 @@
 
 | **Details**                                                                                                                           | **Comment** |
 |:--------------------------------------------------------------------------------------------------------------------------------------|:------------|
-| **Student ID*166568*                                                                                                                        |             |
+| **Student ID* 166568*                                                                                                                        |             |
 | **Name*Filana Choi*                                                                                                                              |             |
 | **What part of the lab did you personally<br/>contribute to (provide a link to the<br/>branch(es)), and what did you learn from it?*I ensured that api.py sereves all of our 4 models, docker gunicorn and nginx are wokring seamlessly and render is live* |             |
 
@@ -24,9 +24,11 @@
 
 | **Details**                                                                                                                           | **Comment** |
 |:--------------------------------------------------------------------------------------------------------------------------------------|:------------|
-| **Student ID**                                                                                                                        |             |
-| **Name**                                                                                                                              |             |
-| **What part of the lab did you personally<br/>contribute to (provide a link to the<br/>branch(es)), and what did you learn from it?** |             |
+| **Student ID* 148532 *                                                                                                                        |             |
+| **Name* Christian Wamae *                                                                                                                              |             |
+| **What part of the lab did you personally<br/>contribute to (provide a link to the<br/>branch(es)), and what did you learn from it?* I adapted the lecturer's Streamlit template into a four-tab app that serves our group's saved models: the student exam score regressor, the insurance fraud classifier, the bank customer segmenter and the pharmacy recommender. All four .joblib files load once from model/ using @st.cache_resource, and each tab has its own form. I deployed the app on Streamlit Community Cloud with the same pinned library versions as our API, and checked every tab against the expected test outputs (e.g. 102.2 for the regressor, Cluster 3 for the high-net-worth customer).
+
+What I learned: a model has to be served with the same library versions it was saved with (scikit-learn 1.6.1 here), or it may fail to load. I also learned that Streamlit re-runs the whole script on every click, which is why caching the model loading matters. Finally, the inputs must match what the pipeline was trained on: numbers as floats, and blank optional fields as NaN rather than None.* |             |
 
 **Member 4:**
 
