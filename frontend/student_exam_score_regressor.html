@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Student Exam Score Regressor</title>
+<style>
+  :root {
+    --accent: #0891b2; --accent-dark: #0e7490; --bg: #f3f4f6; --card: #ffffff;
+    --text: #1f2937; --muted: #6b7280; --border: #e5e7eb;
+    --ok-bg: #ecfeff; --err-bg: #fef2f2; --err-text: #b91c1c;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+    background: var(--bg); color: var(--text); display: flex; justify-content: center; padding: 32px 16px 64px;
+  }
+  .card {
+    background: var(--card); border-radius: 16px; max-width: 560px; width: 100%; padding: 32px 32px 28px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06), 0 8px 24px rgba(0,0,0,0.06);
+  }
+  .back-link { display: inline-block; margin-bottom: 16px; color: var(--muted); text-decoration: none; font-size: 14px; }
+  .back-link:hover { color: var(--accent); }
+  .badge {
+    display: inline-block; background: var(--ok-bg); color: var(--accent-dark); font-size: 12px; font-weight: 600;
+    letter-spacing: 0.03em; text-transform: uppercase; padding: 4px 10px; border-radius: 999px; margin-bottom: 10px;
+  }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  p.lead { color: var(--muted); font-size: 14px; margin: 0 0 24px; }
+  label { display: block; font-size: 13px; font-weight: 600; margin: 16px 0 6px; }
+  label .hint { font-weight: 400; color: var(--muted); }
+  input, select {
+    width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px;
+    font-size: 14px; background: #fff; color: var(--text);
+  }
+  input:focus, select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(8,145,178,0.15); }
+  input.invalid { border: 2px solid #dc2626; background: #fef2f2; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  button {
+    width: 100%; margin-top: 24px; padding: 12px 16px; background: var(--accent); color: #fff; border: none;
+    border-radius: 10px; font-size: 15px; font-weight: 600; cursor: pointer; transition: background 0.15s ease;
+  }
+  button:hover { background: var(--accent-dark); }
+  button:disabled { background: #7dd3e8; cursor: default; }
+  #result { margin-top: 20px; padding: 16px; border-radius: 10px; font-size: 14px; display: none; }
+  #result.show { display: block; }
+  #result.ok { background: var(--ok-bg); color: var(--accent-dark); }
+  #result.err { background: var(--err-bg); color: var(--err-text); }
+  #result .figure { font-size: 26px; font-weight: 700; margin-top: 4px; }
+  #result ul { margin: 8px 0 0; padding-left: 20px; }
+</style>
+</head>
+<body>
+  <div class="card">
+    <a class="back-link" href="index.html">&larr; All endpoints</a>
+    <span class="badge">Regression</span>
+    <h1>Student Exam Score Regressor</h1>
+    <p class="lead">Calls <code>POST /api/v1/models/student-exam-score-regressor/predictions</code></p>
+
+    <form id="predictForm" novalidate>
+      <div class="row">
+        <div>
+          <label for="study_hours_per_week">Study Hours / Week</label>
+          <input type="number" id="study_hours_per_week" step="any" placeholder="e.g. 14">
+        </div>
+        <div>
+          <label for="tutoring_hours_per_week">Tutoring Hours / Week</label>
+          <input type="number" id="tutoring_hours_per_week" step="any" placeholder="e.g. 3">
+        </div>
+      </div>
+
+      <div class="row">
+        <div>
+          <label for="attendance_rate_pct">Attendance Rate (%)</label>
+          <input type="number" id="attendance_rate_pct" step="any" placeholder="e.g. 96">
+        </div>
+        <div>
+          <label for="distance_from_home_km">Distance from Home (km)</label>
+          <input type="number" id="distance_from_home_km" step="any" placeholder="e.g. 4">
+        </div>
+      </div>
+
+      <div class="row">
+        <div>
+          <label for="stress_level_score">Stress Level Score</label>
+          <input type="number" id="stress_level_score" step="any" placeholder="e.g. 3.5">
+        </div>
+        <div>
+          <label for="sleep_hours_per_night">Sleep Hours / Night</label>
+          <input type="number" id="sleep_hours_per_night" step="any" placeholder="e.g. 7.5">
+        </div>
+      </div>
+
+      <div class="row">
+        <div>
+          <label for="extracurricular_activities_count">Extracurricular Activities</label>
+          <input type="number" id="extracurricular_activities_count" step="any" placeholder="e.g. 2">
+        </div>
+        <div>
+          <label for="study_group_participation">Study Group</label>
+          <select id="study_group_participation">
+            <option value="Yes">Yes</option>
+            <option value="No">No</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="row">
+        <div>
+          <label for="previous_gpa">Previous GPA <span class="hint">(optional)</span></label>
+          <input type="number" id="previous_gpa" step="any" placeholder="e.g. 3.7">
+        </div>
+        <div>
+          <label for="part_time_job_hours_per_week">Part-time Job Hours <span class="hint">(optional)</span></label>
+          <input type="number" id="part_time_job_hours_per_week" step="any" placeholder="blank if none">
+        </div>
+      </div>
+
+      <button type="submit" id="submitBtn">Predict Exam Score</button>
+    </form>
+
+    <div id="result"></div>
+  </div>
+
+<script>
+  const protocol = window.location.protocol;                 // "http:", "https:", or "file:"
+  const hostname = window.location.hostname || "127.0.0.1";  // hostname is "" for a file:// page
+  const isSecure = protocol === "https:";
+
+  const API_ORIGIN = `${isSecure ? "https" : "http"}://${hostname}:${isSecure ? "443" : "5000"}`;
+  const

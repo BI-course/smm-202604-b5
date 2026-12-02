@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Serving ML Models</title>
+<title>Serving ML Models: Group B5</title>
 <style>
   :root {
     --bg: #f3f4f6;
@@ -107,25 +107,24 @@
 <body>
 
 <header>
-  <h1>Serving Machine Learning Models through a RESTish API using Flask in Python</h1>
-  <p>BBT 4206 &middot; Business Intelligence II &middot; Week 4-6 of 13</p>
+  <h1>Group B5: Serving Machine Learning Models through a REST API</h1>
+  <p>BBT 4206 &middot; Business Intelligence II &middot; Frontend pages for our four models</p>
 </header>
 
 <main>
   <div class="info-card">
     <dl class="info-grid">
-      <dt>Course Codes</dt><dd>BBT 4206</dd>
-      <dt>Course Name</dt><dd>BBT 4206: Business Intelligence II (Week 4-6 of 13)</dd>
+      <dt>Team</dt><dd>Group B5 (smm-202604-b5)</dd>
+      <dt>Course</dt><dd>BBT 4206: Business Intelligence II</dd>
       <dt>Semester</dt><dd>September to December 2026</dd>
       <dt>Lecturer</dt><dd>Allan Omondi</dd>
-      <dt>Contact</dt><dd>aomondi@strathmore.edu</dd>
-      <dt>Note</dt>
+      <dt>Models</dt>
       <dd>
-        The lecture contains both theory and practice. This forms part of the practice.
-        It is intended for educational purposes only.<br>
-        Recommended citation:
-        <a href="https://raw.githubusercontent.com/course-files/ServingMLModels/refs/heads/main/RecommendedCitation.bib" target="_blank">BibTeX</a>
+        Student exam score regression, insurance fraud classification,
+        bank customer segmentation and a pharmacy product recommender.
       </dd>
+      <dt>Note</dt>
+      <dd>Each page sends your input to the API and shows the prediction. Start <code>api.py</code> first.</dd>
     </dl>
   </div>
 
@@ -149,36 +148,34 @@
     <span class="flow-arrow">Response returns: Flask &rarr; Gunicorn &rarr; NGINX &rarr; Client</span>
   </div>
 
-  <h2>API Endpoints &amp; Sample Frontends</h2>
+  <h2>API Endpoints &amp; Frontends</h2>
   <div class="endpoint-grid">
-    <a class="endpoint-card c1" href="sme_revenue_regressor.html">
+    <a class="endpoint-card c1" href="student_exam_score_regressor.html">
       <span class="tag">Regression</span>
-      <h3>SME Revenue Predictor</h3>
-      <p>Predicts monthly revenue (KES) for an SME.</p>
-      <p><code>/api/v1/models/sme-revenue-regressor/predictions</code></p>
+      <h3>Student Exam Score Predictor</h3>
+      <p>Predicts a student's final exam score.</p>
+      <p><code>/api/v1/models/student-exam-score-regressor/predictions</code></p>
     </a>
-    <a class="endpoint-card c2" href="sme_credit_risk_classifier.html">
+    <a class="endpoint-card c2" href="insurance_fraud_classifier.html">
       <span class="tag">Classification</span>
-      <h3>Credit Risk Classifier</h3>
-      <p>Predicts an SME loan applicant's risk category.</p>
-      <p><code>/api/v1/models/sme-credit-risk-classifier/predictions</code></p>
+      <h3>Insurance Fraud Classifier</h3>
+      <p>Predicts whether an insurance claim is fraudulent or legitimate.</p>
+      <p><code>/api/v1/models/insurance-fraud-classifier/predictions</code></p>
     </a>
-    <a class="endpoint-card c3" href="mall_customer_segmenter.html">
+    <a class="endpoint-card c3" href="bank_customer_segmenter.html">
       <span class="tag">Clustering</span>
-      <h3>Customer Segmenter</h3>
-      <p>Assigns a mall customer to one of five segments.</p>
-      <p><code>/api/v1/models/mall-customer-segmenter/predictions</code></p>
+      <h3>Bank Customer Segmenter</h3>
+      <p>Assigns a bank customer to one of four segments.</p>
+      <p><code>/api/v1/models/bank-customer-segmenter/predictions</code></p>
     </a>
-    <a class="endpoint-card c4" href="ecommerce_recommender.html">
+    <a class="endpoint-card c4" href="pharmacy_recommender.html">
       <span class="tag">Association Rules</span>
-      <h3>Cart Recommender</h3>
-      <p>Recommends products for a shopping cart.</p>
-      <p><code>/api/v1/models/ecommerce-recommender/predictions</code></p>
+      <h3>Pharmacy Recommender</h3>
+      <p>Recommends products for a pharmacy cart.</p>
+      <p><code>/api/v1/models/pharmacy-recommender/predictions</code></p>
     </a>
   </div>
 </main>
-
-<footer>Open any card above directly in your browser -- no web server required. Remember to start <code>api.py</code> first.</footer>
 
 </body>
 </html>
