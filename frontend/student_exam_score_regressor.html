@@ -46,8 +46,9 @@
   #result.show { display: block; }
   #result.ok { background: var(--ok-bg); color: var(--accent-dark); }
   #result.err { background: var(--err-bg); color: var(--err-text); }
-  #result .figure { font-size: 26px; font-weight: 700; margin-top: 4px; }
+  #result .figure { font-size: 24px; font-weight: 700; margin-top: 4px; }
   #result ul { margin: 8px 0 0; padding-left: 20px; }
+  #result pre { white-space: pre-wrap; font-size: 12px; margin: 8px 0 0; }
 </style>
 </head>
 <body>
@@ -128,4 +129,92 @@
   const isSecure = protocol === "https:";
 
   const API_ORIGIN = `${isSecure ? "https" : "http"}://${hostname}:${isSecure ? "443" : "5000"}`;
-  const
+  const API_URL = `${API_ORIGIN}/api/v1/models/student-exam-score-regressor/predictions`;
+
+  const REQUIRED_NUMBERS = [
+    "study_hours_per_week", "tutoring_hours_per_week", "attendance_rate_pct",
+    "distance_from_home_km", "stress_level_score", "sleep_hours_per_night",
+    "extracurricular_activities_count",
+  ];
+  const OPTIONAL_NUMBERS = ["previous_gpa", "part_time_job_hours_per_week"];
+
+  const result = document.getElementById("result");
+  const submitBtn = document.getElementById("submitBtn");
+
+  function showError(html) {
+    result.className = "show err";
+    result.innerHTML = html;
+  }
+
+  document.getElementById("predictForm").addEventListener("submit", async function (e) {
+    e.preventDefault();
+
+    // 1. Client-side check: required numbers filled?
+    const missing = [];
+    REQUIRED_NUMBERS.forEach(id => {
+      const el = document.getElementById(id);
+      const empty = el.value.trim() === "" || isNaN(parseFloat(el.value));
+      el.classList.toggle("invalid", empty);
+      if (empty) missing.push(id);
+    });
+    if (missing.length) {
+      showError("Please fill in: " + missing.join(", "));
+      return;
+    }
+
+    // 2. Build payload. Optional blanks are sent as null.
+    const payload = {};
+    REQUIRED_NUMBERS.forEach(id => payload[id] = parseFloat(document.getElementById(id).value));
+    OPTIONAL_NUMBERS.forEach(id => {
+      const v = document.getElementById(id).value.trim();
+      payload[id] = v === "" ? null : parseFloat(v);
+    });
+    payload.study_group_participation = document.getElementById("study_group_participation").value;
+
+    submitBtn.disabled = true;
+    submitBtn.textContent = "Predicting...";
+    result.className = "";
+
+    try {
+      const response = await fetch(API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await response.json();
+
+      // 3. API-side errors (e.g. 400 with details)
+      if (!response.ok) {
+        let html = `<b>${data.error || "Request failed (" + response.status + ")"}</b>`;
+        const d = data.details || {};
+        if (d.missing_fields && d.missing_fields.length)
+          html += `<ul>${d.missing_fields.map(f => `<li>Missing: ${f}</li>`).join("")}</ul>`;
+        if (d.invalid_fields)
+          html += `<ul>${Object.entries(d.invalid_fields).map(([k, v]) => `<li>Invalid ${k}: ${JSON.stringify(v)}</li>`).join("")}</ul>`;
+        showError(html);
+        return;
+      }
+
+      // 4. Success: find the predicted number, falling back to any number, then raw JSON
+      let key = Object.keys(data).find(k => k.startsWith("predicted_") && typeof data[k] === "number");
+      if (!key) key = Object.keys(data).find(k => typeof data[k] === "number");
+      result.className = "show ok";
+      if (key) {
+        result.innerHTML =
+          (data.model ? `Model: ${data.model}` : "") +
+          `<div class="figure">Predicted final exam score: ${Number(data[key]).toFixed(1)}</div>`;
+      } else {
+        result.innerHTML = `<b>API response:</b><pre>${JSON.stringify(data, null, 2)}</pre>`;
+      }
+    } catch (err) {
+      // 5. Network failure
+      console.error(err);
+      showError("Cannot reach the API. Is it running?");
+    } finally {
+      submitBtn.disabled = false;
+      submitBtn.textContent = "Predict Exam Score";
+    }
+  });
+</script>
+</body>
+</html>
