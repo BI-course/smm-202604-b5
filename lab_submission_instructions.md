@@ -44,8 +44,8 @@ I adapted the lecturer's Streamlit template into a four-tab app that serves our 
 
 | **Details**                                                                                                                           | **Comment** |
 |:--------------------------------------------------------------------------------------------------------------------------------------|:------------|
-| **Student ID**                                                                                                                        |             |
-| **Name**                                                                                                                              |             |
+| Student ID: 147890                                                                                                                        |             |
+| Name: Rachael Sarah Kemunto                                                                                                                             |             |
 | **What part of the lab did you personally<br/>contribute to (provide a link to the<br/>branch(es)), and what did you learn from it?** |             |
 
 ## Chosen Level of Difficulty
