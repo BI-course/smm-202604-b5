@@ -46,7 +46,7 @@ I adapted the lecturer's Streamlit template into a four-tab app that serves our 
 |:--------------------------------------------------------------------------------------------------------------------------------------|:------------|
 | Student ID: 147890                                                                                                                        |             |
 | Name: Rachael Sarah Kemunto                                                                                                                             |             |
-| **What part of the lab did you personally<br/>contribute to (provide a link to the<br/>branch(es)), and what did you learn from it?** |             |
+| I pinned the library versions (scikit-learn 1.6.1, pandas 2.2.3, numpy 2.4.6) to match the trained models. I ran the API in Docker with Gunicorn behind an Nginx HTTPS reverse proxy. I then deployed the same api.py to Render, reducing it to 2 preloaded workers to fit the free plan's memory, and it is live at https://smm-202604-b5-api.onrender.com. I also made a Postman collection for testing every endpoint. |             |
 
 ## Chosen Level of Difficulty
 
