@@ -36,9 +36,10 @@ I adapted the lecturer's Streamlit template into a four-tab app that serves our 
 
 | **Details**                                                                                                                           | **Comment** |
 |:--------------------------------------------------------------------------------------------------------------------------------------|:------------|
-| **Student ID**                                                                                                                        |             |
-| **Name**                                                                                                                              |             |
-| **What part of the lab did you personally<br/>contribute to (provide a link to the<br/>branch(es)), and what did you learn from it?** |             |
+| Student ID: 168262                                                                                                                        |             |
+| Name: Taenecia Aloyo                                                                                                                             |             |
+| What part of the lab did you personally<br/>contribute to (provide a link to the<br/>branch(es)), and what did you learn from it? I worked on the frontend-pages branch: https://github.com/BI-course/smm-202604-b5/tree/frontend-pages and built the web pages for our API using plain HTML, CSS and JavaScript: a home page and one page for each of our four models (exam score regression, fraud classification, bank customer segmentation and the pharmacy recommender). Each page sends the user's input to the API and shows the prediction. I added error handling: empty required fields are highlighted in red with a "Please fill in" message, the API's error messages are shown, and a message appears if the API can't be reached. I learned how a frontend talks to an API, and that the field names must match api.py exactly. I also learned to send blank optional values as null, to handle errors so users always see a clear message and to use Git branches and pull requests.
+ |             |
 
 **Member 5:**
 
