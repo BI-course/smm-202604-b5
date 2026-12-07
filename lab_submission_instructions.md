@@ -8,9 +8,9 @@
 
 | **Details**                                                                                                                           | **Comment** |
 |:--------------------------------------------------------------------------------------------------------------------------------------|:------------|
-| **Student ID**                                                                                                                        |             |
-| **Name**                                                                                                                              |             |
-| **What part of the lab did you personally<br/>contribute to (provide a link to the<br/>branch(es)), and what did you learn from it?** |             |
+| Student ID: 165827                                                                                                                    |             |
+| Name: Leo Gem                                                                                                                         |             |
+| What part of the lab did you personally<br/>contribute to (provide a link to the<br/>branch(es)), and what did you learn from it? I adapted the lecturer's Gradio template into one app with four tabs for our exam-score regressor, fraud classifier, bank customer segmenter and pharmacy recommender. Each tab loads the saved .joblib and nothing is retrained. Blank optional exam fields go in as NaN, not None, and the clustering tab scales the inputs with the bundle's own scaler before K-Means. I published it on Hugging Face: https://huggingface.co/spaces/leojoegem/group-b5-model-demos, with the four model files next to app.py and Python 3.12 in the Space README. I checked the live Space against the same cases as the API (102.20 and 67.32, Fraudulent and Legitimate, Cluster 3 and Cluster 0, and Cold & Flu Syrup at confidence 0.864). What I learned: the free Gradio tier will not start unless the app has a small @spaces.GPU function, even though these models run on CPU, and the predictions only match when the library versions and input types are the same as training (scikit-learn 1.6.1, floats, and NaN for missing optional numbers). |             |
 
 **Member 2:**
 
@@ -76,7 +76,7 @@ Fill in only the rows that apply to your chosen difficulty level (see Part C bel
 | **Deployment target**                             | **URL** |
 |:--------------------------------------------------|:--------|
 | Render (the full `api.py`, all endpoints)         | https://smm-202604-b5-api.onrender.com        |
-| Hugging Face Space (Gradio, one tab per model)    |         |
+| Hugging Face Space (Gradio, one tab per model)    | https://huggingface.co/spaces/leojoegem/group-b5-model-demos |
 | Streamlit Community Cloud app (one tab per model) | 
 https://bi-course-smm-2026-streamlit-sharing-using-streamlitapp-lsgbna.streamlit.app/|
 
