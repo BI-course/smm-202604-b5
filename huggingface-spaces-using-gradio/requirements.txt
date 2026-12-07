@@ -1,11 +1,7 @@
 gradio
-requests
-numpy
-pandas
-joblib==1.6.0
-scikit-learn==1.9.0
+spaces
+pandas==2.2.3
+numpy==2.4.6
+scikit-learn==1.6.1
 imbalanced-learn==0.14.2
-imblearn
-mlxtend==0.25.0
-flask
-flask-cors
+joblib==1.6.0

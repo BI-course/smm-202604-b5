@@ -1,14 +1,14 @@
+import os
+
 import gradio as gr
 import joblib
-import numpy as np
 import pandas as pd
 import spaces
 
 # -----------------------------------------------------------------------
-# Hugging Face's free tier now provisions new Gradio Spaces on ZeroGPU
-# hardware only (see the note in Step 2 below). None of this app's four
-# models needs a GPU -- every prediction below runs on plain scikit-learn
-# arrays -- but some free-tier Spaces fail to start reliably unless at
+# Hugging Face's free tier provisions new Gradio Spaces on ZeroGPU hardware.
+# None of these four models needs a GPU -- every prediction runs on plain
+# scikit-learn arrays -- but some free-tier Spaces fail to start unless at
 # least one function is decorated with @spaces.GPU. This function does
 # nothing GPU-related; it exists only to satisfy that platform check.
 # Calling it once, here, registers it before Gradio launches below.
@@ -19,203 +19,221 @@ def _warm_zerogpu():
 _warm_zerogpu()
 
 # -----------------------------------------------------------------------
-# Load all four persisted artifacts ONCE, at import time -- the same
-# principle api.py uses: load once at startup, reuse across every request
-# (here, across every tab and every submit click), never inside a function.
+# Load all four persisted artifacts ONCE, at import time. Never retrain.
+# Locally the files live in ./model (run from the repo root). On a Hugging
+# Face Space the same four .joblib files sit next to app.py, so "." is used.
 # -----------------------------------------------------------------------
-regression_pipeline = joblib.load("lasso_regressor_for_sme_revenue.joblib")
-classification_pipeline = joblib.load("svc_classifier_for_sme_credit_risk.joblib")
+MODEL_DIR = "model" if os.path.isdir("model") else "."
 
-clustering_artifact = joblib.load("kmeans_mall_customer_segmentation.joblib")
-clustering_scaler = clustering_artifact["scaler"]
-clustering_kmeans = clustering_artifact["kmeans"]
+reg = joblib.load(os.path.join(MODEL_DIR, "group_b_ridge_final_exam_score_pipeline.joblib"))
+clf = joblib.load(os.path.join(MODEL_DIR, "fraud_detection_pipeline.joblib"))
+clu = joblib.load(os.path.join(MODEL_DIR, "bank_wealth_kmeans_bundle.joblib"))
+arm = joblib.load(os.path.join(MODEL_DIR, "20261130_143207_pharmacy_arm_bundle.joblib"))
 
-arm_artifact = joblib.load("apriori_recommendation_rules.joblib")
-recommendation_lookup = arm_artifact["recommendation_lookup"]
-sku_lookup = arm_artifact["sku_lookup"]
+clu_cols = list(clu["feature_order"])
+recommendation_lookup = arm["recommendation_lookup"]
+item_lookup = arm["item_lookup"]  # item_id -> product name
+name_to_item_id = {str(name).strip().lower(): item_id for item_id, name in item_lookup.items()}
+product_names = sorted(item_lookup.values(), key=str.lower)
+
+CLUSTER_NAMES = {
+    0: "High-Frequency, Low-Balance Newcomers",
+    1: "Established, Digitally-Engaged Mid-to-High Balance",
+    2: "Low Digital Adoption, Moderate Balance",
+    3: "High-Net-Worth / Wealth Management",
+}
 
 
-# -----------------------------------------------------------------------
-# 1. Regression -- predict monthly revenue (KES) for an SME
-# -----------------------------------------------------------------------
-def predict_revenue(sector, county, quarter, business_age_years, num_employees,
-                     owner_education_level, monthly_marketing_spend_kes,
-                     avg_daily_foot_traffic, online_presence_score,
-                     loan_amount_kes, interest_rate_pct, inflation_rate_pct,
-                     competitor_density, customer_satisfaction_score):
-    payload = {
-        "sector": sector, "county": county, "quarter": quarter,
-        "business_age_years": business_age_years, "num_employees": num_employees,
-        "owner_education_level": owner_education_level,
-        "monthly_marketing_spend_kes": monthly_marketing_spend_kes,
-        # A Gradio Number field cannot submit a literal null; 0 is used here
-        # as a stand-in for "not applicable" when the field is left blank.
-        "avg_daily_foot_traffic": avg_daily_foot_traffic or None,
-        "online_presence_score": online_presence_score,
-        "loan_amount_kes": loan_amount_kes, "interest_rate_pct": interest_rate_pct,
-        "inflation_rate_pct": inflation_rate_pct,
-        "competitor_density": competitor_density,
-        "customer_satisfaction_score": customer_satisfaction_score,
-    }
-    input_row = pd.DataFrame([payload])
-    predicted_log_revenue = regression_pipeline.predict(input_row)[0]
-    predicted_revenue_kes = float(np.expm1(predicted_log_revenue))
-    return f"KES {predicted_revenue_kes:,.2f} / month"
+def _optional_float(value):
+    """Blank or missing optional numbers become NaN so the pipeline imputes them.
+
+    Numeric fields are always real floats. None and empty strings are not
+    passed through, and whole numbers are not left as ints.
+    """
+    if value is None or value == "":
+        return float("nan")
+    return float(value)
 
 
 # -----------------------------------------------------------------------
-# 2. Classification -- predict SME credit risk category
+# 1. Regression -- predict a student's final exam score
 # -----------------------------------------------------------------------
-def predict_credit_risk(sector, county, quarter, loan_purpose, owner_education_level,
-                         business_age_years, num_employees, monthly_revenue_kes,
-                         loan_amount_kes, loan_term_months, interest_rate_pct,
-                         collateral_value_kes, debt_to_income_ratio, credit_score,
-                         num_previous_loans, missed_payments_count,
-                         online_presence_score, customer_satisfaction_score,
-                         competitor_density):
-    payload = {
-        "sector": sector, "county": county, "quarter": quarter,
-        "loan_purpose": loan_purpose, "owner_education_level": owner_education_level,
-        "business_age_years": business_age_years, "num_employees": num_employees,
-        "monthly_revenue_kes": monthly_revenue_kes, "loan_amount_kes": loan_amount_kes,
-        "loan_term_months": loan_term_months, "interest_rate_pct": interest_rate_pct,
-        "collateral_value_kes": collateral_value_kes or None,
-        "debt_to_income_ratio": debt_to_income_ratio, "credit_score": credit_score,
-        "num_previous_loans": num_previous_loans,
-        "missed_payments_count": missed_payments_count,
-        "online_presence_score": online_presence_score,
-        "customer_satisfaction_score": customer_satisfaction_score,
-        "competitor_density": competitor_density,
-    }
-    input_row = pd.DataFrame([payload])
-    predicted_class = classification_pipeline.predict(input_row)[0]
-    predicted_probabilities = classification_pipeline.predict_proba(input_row)[0]
-    class_labels = classification_pipeline.named_steps["model"].classes_
-    probability_lines = "\n".join(
-        f"  {label}: {prob:.1%}" for label, prob in zip(class_labels, predicted_probabilities)
-    )
-    return f"Predicted category: {predicted_class}\n\n{probability_lines}"
+def predict_exam_score(
+    study_hours_per_week,
+    tutoring_hours_per_week,
+    attendance_rate_pct,
+    distance_from_home_km,
+    stress_level_score,
+    sleep_hours_per_night,
+    extracurricular_activities_count,
+    previous_gpa,
+    part_time_job_hours_per_week,
+    study_group_participation,
+):
+    row = {c: None for c in reg.feature_names_in_}
+    row.update({
+        "study_hours_per_week": float(study_hours_per_week),
+        "tutoring_hours_per_week": float(tutoring_hours_per_week),
+        "attendance_rate_pct": float(attendance_rate_pct),
+        "distance_from_home_km": float(distance_from_home_km),
+        "stress_level_score": float(stress_level_score),
+        "sleep_hours_per_night": float(sleep_hours_per_night),
+        "extracurricular_activities_count": float(extracurricular_activities_count),
+        "previous_gpa": _optional_float(previous_gpa),
+        "part_time_job_hours_per_week": _optional_float(part_time_job_hours_per_week),
+        "study_group_participation": study_group_participation,
+    })
+    score = float(reg.predict(pd.DataFrame([row]))[0])
+    return f"Predicted final exam score: {score:.2f}"
 
 
 # -----------------------------------------------------------------------
-# 3. Clustering -- assign a new mall customer to an existing segment
+# 2. Classification -- is an insurance claim fraudulent?
 # -----------------------------------------------------------------------
-def predict_segment(age, annual_income_k, spending_score):
-    input_row = pd.DataFrame([{
-        "Age": age,
-        "Annual Income (k$)": annual_income_k,
-        "Spending Score (1-100)": spending_score,
+def predict_claim(days_to_report_claim, claim_amount_to_policy_limit_ratio):
+    X = pd.DataFrame([{
+        "days_to_report_claim": float(days_to_report_claim),
+        "claim_amount_to_policy_limit_ratio": float(claim_amount_to_policy_limit_ratio),
     }])
-    scaled_input = clustering_scaler.transform(input_row)
-    cluster = int(clustering_kmeans.predict(scaled_input)[0])
-    return f"Assigned segment: Cluster {cluster}"
+    predicted = int(clf.predict(X)[0])
+    fraud_probability = float(clf.predict_proba(X)[0][1])
+    status = "Fraudulent" if predicted == 1 else "Legitimate"
+    return (
+        f"Predicted claim status: {status}\n"
+        f"Probability of fraud: {fraud_probability:.4f}"
+    )
 
 
 # -----------------------------------------------------------------------
-# 4. Association Rule Mining -- recommend products for a shopping cart
+# 3. Clustering -- assign a bank customer to a wealth segment
 # -----------------------------------------------------------------------
-def recommend_products(cart_text, top_n):
-    cart = {sku.strip() for sku in cart_text.split(",") if sku.strip()}
+def predict_segment(
+    account_balance_kes,
+    transactions_per_month,
+    avg_transaction_amount_kes,
+    years_as_customer,
+    digital_banking_usage_score,
+):
+    values = {
+        "account_balance_kes": float(account_balance_kes),
+        "transactions_per_month": float(transactions_per_month),
+        "avg_transaction_amount_kes": float(avg_transaction_amount_kes),
+        "years_as_customer": float(years_as_customer),
+        "digital_banking_usage_score": float(digital_banking_usage_score),
+    }
+    raw = pd.DataFrame([{column: values[column] for column in clu_cols}])
+    scaled = pd.DataFrame(clu["scaler"].transform(raw), columns=clu_cols)
+    cluster = int(clu["model"].predict(scaled)[0])
+    name = CLUSTER_NAMES.get(cluster, "Unknown segment")
+    return f"Cluster {cluster}: {name}"
+
+
+# -----------------------------------------------------------------------
+# 4. Association rules -- recommend pharmacy products for a basket
+# -----------------------------------------------------------------------
+def recommend_products(selected_names):
+    if selected_names is None or selected_names == "":
+        selected_names = []
+    elif isinstance(selected_names, str):
+        selected_names = [selected_names]
+
+    if not selected_names:
+        return "Select at least one product to see recommendations."
+
+    selected_ids = set()
+    unknown = []
+    for product_name in selected_names:
+        item_id = name_to_item_id.get(str(product_name).strip().lower())
+        if item_id is None:
+            unknown.append(str(product_name))
+        else:
+            selected_ids.add(item_id)
+    if unknown:
+        return "These products are not in the catalogue: " + ", ".join(unknown)
+
     candidates = {}
-    for antecedent, consequent_list in recommendation_lookup.items():
-        if antecedent.issubset(cart):
-            for sku, confidence, lift in consequent_list:
-                if sku not in cart:
-                    if sku not in candidates or confidence > candidates[sku][0]:
-                        candidates[sku] = (confidence, lift)
+    for antecedent, consequents in recommendation_lookup.items():
+        if antecedent.issubset(selected_ids):
+            for item_id, name, confidence, lift in consequents:
+                if item_id in selected_ids:
+                    continue
+                if item_id not in candidates or confidence > candidates[item_id][0]:
+                    candidates[item_id] = (confidence, lift, name)
 
-    ranked = sorted(candidates.items(), key=lambda item: item[1][0], reverse=True)[:int(top_n)]
-    if not ranked:
-        return "No recommendations for this cart -- try a SKU combination seen in the training orders."
+    if not candidates:
+        return "No recommendations match this selection. Try a different combination of products."
 
+    ranked = sorted(candidates.values(), key=lambda item: item[0], reverse=True)
     lines = [
-        f"{sku_lookup.loc[sku, 'product_name']} ({sku})  --  "
-        f"confidence {confidence:.1%}, lift {lift:.2f}"
-        for sku, (confidence, lift) in ranked
+        f"{name} — confidence {float(confidence):.3f}, lift {float(lift):.2f}"
+        for confidence, lift, name in ranked
     ]
-    return "\n".join(lines)
+    return "Recommended products:\n" + "\n".join(lines)
 
 
 # -----------------------------------------------------------------------
-# One gr.Blocks() app, four gr.Tab()s -- one shared Space URL, no linking
-# between separately-hosted demos required.
+# One gr.Blocks() app, four gr.Tab()s, one gr.Interface per tab.
 # -----------------------------------------------------------------------
-with gr.Blocks(title="BBT 4206 Model Validation Demos") as demo:
-    gr.Markdown("# BBT 4206 -- Model Validation Demos\nSwitch tabs to try a different model.")
+with gr.Blocks(title="Group B5 Model Validation Demos") as demo:
+    gr.Markdown(
+        "# Group B5 Model Validation Demos\n"
+        "Switch tabs to try a different saved model. Nothing is retrained here."
+    )
 
-    with gr.Tab("SME Revenue Regressor"):
+    with gr.Tab("Regression"):
         gr.Interface(
-            fn=predict_revenue,
+            fn=predict_exam_score,
             inputs=[
-                gr.Textbox(label="Sector", value="Technology"),
-                gr.Textbox(label="County", value="Nairobi"),
-                gr.Textbox(label="Quarter", value="Q3"),
-                gr.Number(label="Business Age (years)", value=4.5),
-                gr.Number(label="Number of Employees", value=12),
-                # These four categories are the exact set the pipeline's
-                # OrdinalEncoder was fitted on -- any other string raises
-                # "Found unknown categories" at predict time.
-                gr.Dropdown(label="Owner Education Level",
-                            choices=["Primary", "Secondary", "Tertiary", "Postgraduate"],
-                            value="Secondary"),
-                gr.Number(label="Monthly Marketing Spend (KES)", value=45000),
-                gr.Number(label="Avg Daily Foot Traffic (leave 0 if not applicable)", value=0),
-                gr.Number(label="Online Presence Score", value=78.0),
-                gr.Number(label="Loan Amount (KES)", value=250000),
-                gr.Number(label="Interest Rate (%)", value=14.5),
-                gr.Number(label="Inflation Rate (%)", value=6.5),
-                gr.Number(label="Competitor Density", value=5),
-                gr.Number(label="Customer Satisfaction Score", value=4.2),
+                gr.Number(label="Study hours per week", value=14),
+                gr.Number(label="Tutoring hours per week", value=3),
+                gr.Number(label="Attendance rate (%)", value=96),
+                gr.Number(label="Distance from home (km)", value=4),
+                gr.Number(label="Stress level score", value=3.5),
+                gr.Number(label="Sleep hours per night", value=7.5),
+                gr.Number(label="Extracurricular activities (count)", value=2),
+                gr.Number(label="Previous GPA (optional — leave blank if unknown)", value=3.7),
+                gr.Number(label="Part-time job hours per week (optional — leave blank if none)"),
+                gr.Dropdown(
+                    label="Study group participation",
+                    choices=["Yes", "No"],
+                    value="Yes",
+                ),
             ],
-            outputs=gr.Textbox(label="Predicted Monthly Revenue"),
+            outputs=gr.Textbox(label="Predicted final exam score"),
         )
 
-    with gr.Tab("SME Credit Risk Classifier"):
+    with gr.Tab("Classification"):
         gr.Interface(
-            fn=predict_credit_risk,
+            fn=predict_claim,
             inputs=[
-                gr.Textbox(label="Sector", value="Retail"),
-                gr.Textbox(label="County", value="Nairobi"),
-                gr.Textbox(label="Quarter", value="Q2"),
-                gr.Textbox(label="Loan Purpose", value="Working Capital"),
-                gr.Dropdown(label="Owner Education Level",
-                            choices=["Primary", "Secondary", "Tertiary", "Postgraduate"],
-                            value="Secondary"),
-                gr.Number(label="Business Age (years)", value=2.1),
-                gr.Number(label="Number of Employees", value=4),
-                gr.Number(label="Monthly Revenue (KES)", value=850000),
-                gr.Number(label="Loan Amount (KES)", value=150000),
-                gr.Number(label="Loan Term (months)", value=12),
-                gr.Number(label="Interest Rate (%)", value=16.5),
-                gr.Number(label="Collateral Value (leave 0 if unsecured)", value=0),
-                gr.Number(label="Debt-to-Income Ratio", value=0.62),
-                gr.Number(label="Credit Score", value=590),
-                gr.Number(label="Number of Previous Loans", value=1),
-                gr.Number(label="Missed Payments Count", value=3),
-                gr.Number(label="Online Presence Score", value=40.0),
-                gr.Number(label="Customer Satisfaction Score", value=3.4),
-                gr.Number(label="Competitor Density", value=6),
+                gr.Number(label="Days to report the claim", value=41),
+                gr.Number(label="Claim amount to policy limit ratio", value=0.4),
             ],
-            outputs=gr.Textbox(label="Predicted Credit Risk Category"),
+            outputs=gr.Textbox(label="Predicted claim status"),
         )
 
-    with gr.Tab("Mall Customer Segmenter"):
+    with gr.Tab("Clustering"):
         gr.Interface(
             fn=predict_segment,
             inputs=[
-                gr.Number(label="Age", value=27),
-                gr.Number(label="Annual Income (k$)", value=45),
-                gr.Number(label="Spending Score (1-100)", value=72),
+                gr.Number(label="Account balance (KES)", value=4100000),
+                gr.Number(label="Transactions per month", value=8.5),
+                gr.Number(label="Average transaction amount (KES)", value=95000),
+                gr.Number(label="Years as customer", value=9),
+                gr.Number(label="Digital banking usage score", value=50),
             ],
-            outputs=gr.Textbox(label="Prediction"),
+            outputs=gr.Textbox(label="Assigned segment"),
         )
 
-    with gr.Tab("E-commerce Recommender"):
+    with gr.Tab("Recommender"):
         gr.Interface(
             fn=recommend_products,
             inputs=[
-                gr.Textbox(label="Cart (comma-separated SKUs)", value="H06, H07"),
-                gr.Number(label="Top N Recommendations", value=3),
+                gr.CheckboxGroup(
+                    label="Products in the basket",
+                    choices=product_names,
+                    value=["Vitamin C Tablets", "Tissues"],
+                ),
             ],
             outputs=gr.Textbox(label="Recommendations"),
         )
